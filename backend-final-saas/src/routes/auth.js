@@ -13,7 +13,7 @@ router.post('/register', validateRequest(authSchemas.register), async (req, res)
   try {
     const { email, password, company_name } = req.body;
     // const company_name = companyName;
-
+    console.log("inside try")
     // Check if user already exists
     const { data: existingUser } = await supabase
       .from('profiles')
@@ -28,6 +28,7 @@ router.post('/register', validateRequest(authSchemas.register), async (req, res)
       });
     }
 
+    console.log("before hash")
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
 
@@ -44,6 +45,7 @@ router.post('/register', validateRequest(authSchemas.register), async (req, res)
       .select()
       .single();
 
+      console.log("after insert")
     if (error) throw error;
 
     // Generate JWT token

@@ -1,5 +1,5 @@
 // API configuration for customer support portal
-const API_URL = 'https://backend-final-saas.onrender.com/api';
+const API_URL = 'http://localhost:3001/api'
 
 // Helper function to handle API errors
 const handleApiError = async (response: Response) => {
@@ -162,7 +162,7 @@ export const api = {
             language: data.language || 'en',
             session_id: data.session_id,
             max_duration: data.max_duration || 1800
-          }),
+          }), 
         });
 
         await handleApiError(response);

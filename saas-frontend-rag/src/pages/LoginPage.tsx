@@ -18,8 +18,8 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
 
     try {
-      // await signIn(email, password);
-      // await api.login({ email, password });
+      await signIn(email, password);
+      await api.login({ email, password });
       navigate('/dashboard');
     } catch (error) {
       console.error('Login error:', error);

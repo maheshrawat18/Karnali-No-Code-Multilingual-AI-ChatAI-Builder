@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from "@google/genai";
 import { logger } from '../utils/logger.js';
 
 // Initialize AI clients
@@ -7,8 +7,14 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY);
+// Self-hosted LLM server (OpenAI-compatible)
+const selfHostedLLM = new OpenAI({
+  apiKey: 'sk-qumshdvaw55nt8',
+  baseURL: 'https://qumshdvaw55nt8-8000.proxy.runpod.net/v1'
+});
 
+// const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY);
+const genAI = new GoogleGenAI({apiKey: process.env.GOOGLE_AI_API_KEY});
 export class AIService {
   constructor() {
     this.models = {
@@ -81,18 +87,22 @@ export class AIService {
         // }
 
         logger.warn('OpenAI failed, attempting Gemini embedding');
-        try {
-          const model = genAI.getGenerativeModel({ model: 'embedding-001' });
-          const result = await model.embedContent(text);
-          console.log('Gemini embedding generated successfully');
-          // return result.embedding.values;
-          const geminiEmbedding = result.embedding.values;
-          const paddedEmbedding = new Array(1536).fill(0);
-          for (let i = 0; i < Math.min(geminiEmbedding.length, 1536); i++) {
-            paddedEmbedding[i] = geminiEmbedding[i];
-          }
-          return paddedEmbedding;
-        } catch (geminiError) {
+try {
+  const result = await genAI.models.embedContent({
+    model: 'gemini-embedding-001',
+    contents: text,  // Assumes 'text' is a string; use an array for batching
+    outputDimensionality: 1536,
+    taskType: 'SEMANTIC_SIMILARITY'  // Optional; adjust for your use case
+  });
+  console.log('Gemini embedding generated successfully');
+  // return result.embeddings[0].values;
+  const geminiEmbedding = result.embeddings[0].values;
+  const paddedEmbedding = new Array(1536).fill(0);
+  for (let i = 0; i < Math.min(geminiEmbedding.length, 1536); i++) {
+    paddedEmbedding[i] = geminiEmbedding[i];
+  }
+  return paddedEmbedding;
+} catch (geminiError) {
           logger.error('Gemini embedding failed:', {
             message: geminiError.message,
             details: geminiError,
@@ -151,7 +161,7 @@ export class AIService {
             { role: 'system', content: systemPrompt },
             ...messages
           ];
-          return await this.generateGeminiResponse('gemini-1.5-flash', fullMessages);
+          return await this.generateGeminiResponse('gemini-2.0-flash', fullMessages);
         } catch (fallbackError) {
           logger.error('Fallback to Gemini also failed:', fallbackError);
           throw new Error('All AI services failed');
@@ -186,39 +196,56 @@ export class AIService {
     }
   }
 
-  // Generate response using Gemini
+  // Generate response using self-hosted LLM (replacing Gemini)
   async generateGeminiResponse(modelName, messages) {
     try {
-      const geminiModel = this.models[modelName] || 'gemini-2.0-flash';
-      const model = genAI.getGenerativeModel({
-        model: geminiModel,
-        systemInstruction: this._extractSystemInstruction(messages),
+      logger.info(`Using self-hosted LLM for model: ${modelName}`);
+      
+      // Convert messages to strict OpenAI format - only role and content
+      const openAIMessages = messages
+        .filter(msg => msg && msg.role && msg.content) // Filter out invalid messages
+        .map(msg => ({
+          role: msg.role,
+          content: String(msg.content) // Ensure content is a string
+        }));
+
+      // Validate we have at least one message
+      if (openAIMessages.length === 0) {
+        throw new Error('No valid messages to send to LLM');
+      }
+
+      // Log the request for debugging
+      logger.info('Sending request to self-hosted LLM:', {
+        model: 'Qwen/Qwen3-4B-Instruct-2507',
+        messageCount: openAIMessages.length,
+        messages: openAIMessages
       });
 
-      const { history: userHistory, lastUserMessage } = this._convertMessagesToGeminiFormat(messages);
-      const context = this._extractSystemInstruction(messages);
-      const fullHistory = [
-        {
-          role: 'user',
-          parts: [{ text: context }]
-        },
-        ...userHistory
-      ];
+      // Call self-hosted LLM server (OpenAI-compatible API)
+      // Start with minimal parameters to avoid 422 errors
+      const requestParams = {
+        model: 'Qwen/Qwen3-4B-Instruct-2507',
+        messages: openAIMessages
+      };
+      
+      logger.info('Request params:', JSON.stringify(requestParams, null, 2));
+      
+      const response = await selfHostedLLM.chat.completions.create(requestParams);
 
-      const chat = model.startChat({
-        history: fullHistory
-      });
-
-      const result = await chat.sendMessage(lastUserMessage);
-      const response = await result.response;
+      logger.info('Self-hosted LLM response received successfully');
 
       return {
-        content: response.text(),
-        usage: { total_tokens: 0 }
+        content: response.choices[0].message.content,
+        usage: response.usage || { total_tokens: 0 }
       };
     } catch (error) {
-      logger.error('Gemini API error:', error);
-      throw new Error(`Gemini API failed: ${error.message}`);
+      logger.error('Self-hosted LLM API error:', {
+        message: error.message,
+        status: error.status,
+        headers: error.headers,
+        error: error
+      });
+      throw new Error(`Self-hosted LLM API failed: ${error.message}`);
     }
   }
 
@@ -349,31 +376,57 @@ Use this information to answer the user's question accurately.`;
     }
   }
 
-  // Generate streaming response using Gemini
+  // Generate streaming response using self-hosted LLM (replacing Gemini)
   async generateGeminiStreamResponse(modelName, messages) {
     try {
-      const geminiModel = this.models[modelName] || 'gemini-1.5-flash';
-      const model = genAI.getGenerativeModel({
-        model: geminiModel,
-        systemInstruction: this._extractSystemInstruction(messages)
+      logger.info(`Using self-hosted LLM streaming for model: ${modelName}`);
+      
+      // Convert messages to strict OpenAI format - only role and content
+      const openAIMessages = messages
+        .filter(msg => msg && msg.role && msg.content) // Filter out invalid messages
+        .map(msg => ({
+          role: msg.role,
+          content: String(msg.content) // Ensure content is a string
+        }));
+
+      // Validate we have at least one message
+      if (openAIMessages.length === 0) {
+        throw new Error('No valid messages to send to LLM');
+      }
+
+      // Log the request for debugging
+      logger.info('Sending streaming request to self-hosted LLM:', {
+        model: 'Qwen/Qwen3-4B-Instruct-2507',
+        messageCount: openAIMessages.length,
+        messages: openAIMessages
       });
 
-      const { history, lastUserMessage } = this._convertMessagesToGeminiFormat(messages);
+      // Call self-hosted LLM server with streaming enabled
+      // Start with minimal parameters to avoid 422 errors
+      const requestParams = {
+        model: 'Qwen/Qwen3-4B-Instruct-2507',
+        messages: openAIMessages,
+        stream: true
+      };
+      
+      logger.info('Streaming request params:', JSON.stringify(requestParams, null, 2));
+      
+      const stream = await selfHostedLLM.chat.completions.create(requestParams);
 
-      const chat = model.startChat({
-        history: history
-      });
+      logger.info('Self-hosted LLM streaming started successfully');
 
-      const result = await chat.sendMessageStream(lastUserMessage);
-
-      // Convert Gemini stream to OpenAI-compatible format
-      return this.convertGeminiStreamToOpenAI(result.stream);
+      // Return the stream directly (already in OpenAI format)
+      return stream;
     } catch (error) {
-      logger.error('Gemini streaming error:', error);
-      throw new Error(`Gemini streaming failed: ${error.message}`);
+      logger.error('Self-hosted LLM streaming error:', {
+        message: error.message,
+        status: error.status,
+        headers: error.headers,
+        error: error
+      });
+      throw new Error(`Self-hosted LLM streaming failed: ${error.message}`);
     }
   }
-
   // Convert Gemini stream to OpenAI-compatible format
   async* convertGeminiStreamToOpenAI(geminiStream) {
     try {

@@ -102,7 +102,7 @@ Remember: You are representing ${chatbot.profiles.company_name} and should provi
         },
         body: JSON.stringify({
           replica_id: process.env.TAVUS_REPLICA_ID,
-          persona_id: process.env.TAVUS_PERSONA_ID,
+          ...(process.env.TAVUS_PERSONA_ID && { persona_id: process.env.TAVUS_PERSONA_ID }),
           conversational_context: conversationalContext,
           properties: {
             max_call_duration: max_duration,
@@ -110,13 +110,15 @@ Remember: You are representing ${chatbot.profiles.company_name} and should provi
             participant_absent_timeout: 300,
             enable_recording: false,
             enable_closed_captions: true,
-            language: language === 'en' ? 'english' : language
+            language: ({ en: 'english', es: 'spanish', fr: 'french', de: 'german', hi: 'hindi', ne: 'nepali', zh: 'chinese', ja: 'japanese' })[language] || 'english'
           }
         })
       });
 
       if (!tavusResponse.ok) {
-        throw new Error(`Tavus API error: ${tavusResponse.status} ${tavusResponse.statusText}`);
+        const errorBody = await tavusResponse.text();
+        logger.error(`Tavus API error response: status=${tavusResponse.status} body=${errorBody}`);
+        throw new Error(`Tavus API error: ${tavusResponse.status} ${tavusResponse.statusText} - ${errorBody}`);
       }
 
       const tavusData = await tavusResponse.json();

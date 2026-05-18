@@ -169,7 +169,7 @@ class RAGService {
       ];
 
       // Get chatbot configuration to determine AI model
-      let aiModel = 'gemini-2.0-flash'; // Default fallback model
+      let aiModel = 'gemini-3-flash'; // Updated to current model as of February 2026
 
       try {
         const { supabase } = await import('../config/database.js');
@@ -211,7 +211,7 @@ class RAGService {
         ];
 
         const response = await aiService.generateResponse(
-          'gemini-1.5-flash',
+          'gemini-3-flash',
           messages,
           '',
           language
@@ -221,7 +221,7 @@ class RAGService {
           response: response.content,
           context_used: false,
           context_length: 0,
-          model_used: 'gemini-1.5-flash',
+          model_used: 'gemini-3-flash',
           fallback: true
         };
       } catch (fallbackError) {
@@ -230,7 +230,7 @@ class RAGService {
       }
     }
   }
-
+  
   // Delete document chunks
   async deleteDocumentChunks(companyId, documentId) {
     try {

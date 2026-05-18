@@ -1,5 +1,5 @@
 // Tavus API integration for video agent - Frontend API wrapper
-const API_URL = 'https://backend-final-saas.onrender.com/api';
+const API_URL = import.meta.env.VITE_API_URL || 'https://backend-final-saas.onrender.com/api';
 
 interface TavusConversationRequest {
   chatbot_id: string;
