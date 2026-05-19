@@ -11,10 +11,9 @@ const openai = new OpenAI({
 
 // VLLM on runpod Qwen/Qwen3-4B-Instruct-2507 nonthinking fast
 const selfHostedLLM = new OpenAI({
-  apiKey: 'sk-qumshdvaw55nt8',
-  baseURL: 'https://qumshdvaw55nt8-8000.proxy.runpod.net/v1'
+  apiKey: 'sk-7095a12c2rzm28',
+  baseURL: 'https://7095a12c2rzm28-8000.proxy.runpod.net/v1'
 });
-
 // //Lightning AI server Qwen 8b thinking model, slow but accurate
 // const selfHostedLLM = new OpenAI({
 //   apiKey: 'c43c67e577056fbeaf5ab8cfe03262d1',
