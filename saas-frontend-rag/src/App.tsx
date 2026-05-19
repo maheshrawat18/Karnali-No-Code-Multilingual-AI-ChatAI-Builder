@@ -14,6 +14,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { DeploymentPage } from './pages/DeploymentPage';
 import { APIPage } from './pages/APIPage';
 import { PublicChatPage } from './pages/PublicChatPage';
+import { BenchmarkPage } from './pages/BenchmarkPage';
 
 function App() {
   return (
@@ -58,6 +59,11 @@ function App() {
             <Route path="/settings" element={
               // <ProtectedRoute>
                 <SettingsPage />
+              // </ProtectedRoute>
+            } />
+            <Route path="/benchmark" element={
+              // <ProtectedRoute>
+                <BenchmarkPage />
               // </ProtectedRoute>
             } />
             <Route path="*" element={<Navigate to="/" replace />} />

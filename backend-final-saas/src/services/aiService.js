@@ -8,10 +8,18 @@ const openai = new OpenAI({
 });
 
 // Self-hosted LLM server (OpenAI-compatible)
+
+// VLLM on runpod Qwen/Qwen3-4B-Instruct-2507 nonthinking fast
 const selfHostedLLM = new OpenAI({
   apiKey: 'sk-qumshdvaw55nt8',
   baseURL: 'https://qumshdvaw55nt8-8000.proxy.runpod.net/v1'
 });
+
+// //Lightning AI server Qwen 8b thinking model, slow but accurate
+// const selfHostedLLM = new OpenAI({
+//   apiKey: 'c43c67e577056fbeaf5ab8cfe03262d1',
+//   baseURL: 'https://5000-01kh4hk3ny5psz5zkwd5jvyz7b.cloudspaces.litng.ai/v1'
+// });
 
 // const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY);
 const genAI = new GoogleGenAI({apiKey: process.env.GOOGLE_AI_API_KEY});

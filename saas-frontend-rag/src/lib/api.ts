@@ -266,4 +266,37 @@ export const api = {
       method: 'GET',
       headers: createHeaders(),
     }),
+
+  // Benchmark endpoints
+  getBenchmarkModels: () =>
+    fetch(`${API_URL}/benchmark/models`, {
+      method: 'GET',
+      headers: createHeaders(),
+    }),
+
+  getBenchmarkPrompts: () =>
+    fetch(`${API_URL}/benchmark/prompts`, {
+      method: 'GET',
+      headers: createHeaders(),
+    }),
+
+  runQuickBenchmark: (data: { prompt: string; selectedModels?: string[] }) =>
+    fetch(`${API_URL}/benchmark/quick`, {
+      method: 'POST',
+      headers: createHeaders(),
+      body: JSON.stringify(data),
+    }),
+
+  runFullBenchmark: (data: { selectedModels?: string[]; customPrompts?: any[] }) =>
+    fetch(`${API_URL}/benchmark/full`, {
+      method: 'POST',
+      headers: createHeaders(),
+      body: JSON.stringify(data),
+    }),
+
+  getBenchmarkResults: () =>
+    fetch(`${API_URL}/benchmark/results`, {
+      method: 'GET',
+      headers: createHeaders(),
+    }),
 };

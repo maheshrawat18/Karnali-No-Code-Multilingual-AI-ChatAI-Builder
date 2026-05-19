@@ -16,6 +16,7 @@ import chatRoutes from './routes/chat.js';
 import analyticsRoutes from './routes/analytics.js';
 import deploymentRoutes from './routes/deployment.js';
 import tavusRoutes from './routes/tavus.js';
+import benchmarkRoutes from './routes/benchmark.js';
 
 // Import middleware
 import { errorHandler } from './middleware/errorHandler.js';
@@ -85,6 +86,7 @@ app.use('/api/chat', chatRoutes); // Public endpoint for chatbot interactions
 app.use('/api/analytics', authMiddleware, analyticsRoutes);
 app.use('/api/deployment', authMiddleware, deploymentRoutes);
 app.use('/api/tavus', tavusRoutes); // Public endpoint for Tavus video conversations
+app.use('/api/benchmark', authMiddleware, benchmarkRoutes);
 
 // Socket.io for real-time chat
 io.on('connection', (socket) => {

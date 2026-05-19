@@ -14,6 +14,7 @@ import {
   X,
   LogOut,
   Building2,
+  FlaskConical,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -28,6 +29,7 @@ const navItems = [
   { name: 'Analytics', path: '/analytics', icon: BarChart3 },
   { name: 'Deployment', path: '/deployment', icon: Globe },
   { name: 'API', path: '/api', icon: Code },
+  { name: 'Benchmark', path: '/benchmark', icon: FlaskConical },
   { name: 'Settings', path: '/settings', icon: Settings },
 ];
 
